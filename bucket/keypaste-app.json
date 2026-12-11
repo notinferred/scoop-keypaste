@@ -1,0 +1,93 @@
+{
+  "version": "1.0.2",
+  "description": "Password vault that gives AI agents a secret only when you allow it. The desktop app, with the keypaste command.",
+  "homepage": "https://keypaste.com/",
+  "license": "AGPL-3.0-only",
+  "architecture": {
+    "64bit": {
+      "url": "https://dl.keypaste.com/v1.0.2/keypaste-app-1.0.2-win-x64.msi",
+      "hash": "0566adcd0f6fd167e91f6f38d383b19a151614b10a266b5e0897e794a52a08d3"
+    }
+  },
+  "extract_dir": "LocalApp\\Programs\\keypaste",
+  "bin": "keypaste.exe",
+  "shortcuts": [
+    [
+      "keypaste-app.exe",
+      "keypaste"
+    ]
+  ],
+  "post_install": [
+    "$classes = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\\Classes')",
+    "$program = \"$dir\\keypaste-app.exe\"",
+    "foreach ($class in 'keypaste', 'keypaste.Vault') {",
+    "  $classes.CreateSubKey(\"$class\\DefaultIcon\").SetValue('', \"$program,0\")",
+    "  $classes.CreateSubKey(\"$class\\shell\\open\\command\").SetValue('', \"`\"$program`\" `\"%1`\"\")",
+    "}",
+    "$classes.CreateSubKey('keypaste').SetValue('', 'URL:keypaste link')",
+    "$classes.CreateSubKey('keypaste').SetValue('URL Protocol', '')",
+    "$classes.CreateSubKey('keypaste.Vault').SetValue('', 'KeePass vault')",
+    "$classes.CreateSubKey('.kdbx\\OpenWithProgids').SetValue('keypaste.Vault', '')"
+  ],
+  "pre_uninstall": [
+    "$ours = (Split-Path $dir) + ''",
+    "$running = @(Get-Process keypaste-app -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($ours, [StringComparison]::OrdinalIgnoreCase) })",
+    "if ($running) {",
+    "  Add-Type -Namespace Keypaste -Name EndSession -MemberDefinition @'",
+    "public delegate bool WindowVisitor(IntPtr window, IntPtr state);",
+    "[DllImport(\"user32.dll\")] static extern bool EnumWindows(WindowVisitor visit, IntPtr state);",
+    "[DllImport(\"user32.dll\")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);",
+    "[DllImport(\"user32.dll\")] static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeout, out IntPtr result);",
+    "public static void AskToQuit(int process) {",
+    "  bool refused = false;",
+    "  EnumWindows(delegate (IntPtr window, IntPtr state) {",
+    "    uint owner;",
+    "    GetWindowThreadProcessId(window, out owner);",
+    "    if (owner != process) { return true; }",
+    "    IntPtr answer;",
+    "    // WM_QUERYENDSESSION with ENDSESSION_CLOSEAPP, as Restart Manager sends; SMTO_ABORTIFHUNG.",
+    "    refused = SendMessageTimeout(window, 0x0011, IntPtr.Zero, new IntPtr(1), 0x0002, 15000, out answer) != IntPtr.Zero && answer == IntPtr.Zero;",
+    "    return !refused;",
+    "  }, IntPtr.Zero);",
+    "}",
+    "'@",
+    "  foreach ($process in $running) { [Keypaste.EndSession]::AskToQuit($process.Id) }",
+    "  foreach ($process in $running) { [void]$process.WaitForExit(15000) }",
+    "}"
+  ],
+  "uninstaller": {
+    "script": [
+      "if ($cmd -eq 'uninstall') { & \"$dir\\keypaste.exe\" uninstall --yes; if ($LASTEXITCODE) { abort 'Scoop kept keypaste installed, since keypaste uninstall did not finish.' $LASTEXITCODE } }",
+      "if ($cmd -eq 'uninstall') {",
+      "  $classes = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\\Classes', $true)",
+      "  $ours = '\"' + (Split-Path $dir) + '\\'",
+      "  foreach ($class in 'keypaste', 'keypaste.Vault') {",
+      "    $command = $classes.OpenSubKey(\"$class\\shell\\open\\command\")",
+      "    if (-not $command) { continue }",
+      "    $opens = [string]$command.GetValue('')",
+      "    $command.Close()",
+      "    if (-not $opens.StartsWith($ours, [StringComparison]::OrdinalIgnoreCase)) { continue }",
+      "    $classes.DeleteSubKeyTree($class, $false)",
+      "    if ($class -eq 'keypaste.Vault') {",
+      "      $progids = $classes.OpenSubKey('.kdbx\\OpenWithProgids', $true)",
+      "      if ($progids) { $progids.DeleteValue('keypaste.Vault', $false) }",
+      "    }",
+      "  }",
+      "}"
+    ]
+  },
+  "checkver": {
+    "url": "https://dl.keypaste.com/latest.json",
+    "jsonpath": "$.version"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://dl.keypaste.com/v$version/keypaste-app-$version-win-x64.msi",
+        "hash": {
+          "url": "$url.sha256"
+        }
+      }
+    }
+  }
+}

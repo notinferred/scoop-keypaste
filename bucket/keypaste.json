@@ -1,0 +1,30 @@
+{
+  "version": "1.0.2",
+  "description": "Password vault that gives AI agents a secret only when you allow it. The keypaste command alone, which is also the MCP bridge.",
+  "homepage": "https://keypaste.com/",
+  "license": "AGPL-3.0-only",
+  "architecture": {
+    "64bit": {
+      "url": "https://dl.keypaste.com/v1.0.2/keypaste-1.0.2-win-x64.zip",
+      "hash": "44bc08f9ee228a626bad608ed1a8bb93171089825c5d3ff54bc76b6af83cef24"
+    }
+  },
+  "bin": "keypaste.exe",
+  "uninstaller": {
+    "script": "if ($cmd -eq 'uninstall') { & \"$dir\\keypaste.exe\" uninstall --yes; if ($LASTEXITCODE) { abort 'Scoop kept keypaste installed, since keypaste uninstall did not finish.' $LASTEXITCODE } }"
+  },
+  "checkver": {
+    "url": "https://dl.keypaste.com/latest.json",
+    "jsonpath": "$.version"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://dl.keypaste.com/v$version/keypaste-$version-win-x64.zip",
+        "hash": {
+          "url": "$url.sha256"
+        }
+      }
+    }
+  }
+}
