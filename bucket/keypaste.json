@@ -1,16 +1,16 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Password vault that gives AI agents a secret only when you allow it. The keypaste command alone, which is also the MCP bridge.",
   "homepage": "https://keypaste.com/",
   "license": "AGPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://dl.keypaste.com/v1.1.1/keypaste-1.1.1-win-x64.zip",
-      "hash": "f12d1a386c3369ab56bb7e3130c4c545de3b8f1e4b1ed2de434bf34f65dba3b8"
+      "url": "https://dl.keypaste.com/v1.1.2/keypaste-1.1.2-win-x64.zip",
+      "hash": "e6af5e9decf9102ec7141e90335154aa1a187f84bb8daf266c094da7aa60b99f"
     },
     "arm64": {
-      "url": "https://dl.keypaste.com/v1.1.1/keypaste-1.1.1-win-arm64.zip",
-      "hash": "a0f0ebf9c97544320d2fd42b5a557a13b484c06fbcdf2d03bf453fe5bd607765"
+      "url": "https://dl.keypaste.com/v1.1.2/keypaste-1.1.2-win-arm64.zip",
+      "hash": "ac46bc50938e99570c66cf9289537b1f8e1693f91b8f7af1403774fa9548aac9"
     }
   },
   "bin": "keypaste.exe",
